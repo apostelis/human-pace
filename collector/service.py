@@ -1,11 +1,14 @@
 """Pure bounded collector HTTP contract. No request body or token logging."""
+import threading
 import time
 from collector.store import CollectorError
 import pace_remote_contract as c
 
 class Limiter:
-    def __init__(self,*,clock=time.monotonic,max_entries=10000):self.clock=clock;self.entries={};self.max_entries=max_entries
+    def __init__(self,*,clock=time.monotonic,max_entries=10000):self.clock=clock;self.entries={};self.max_entries=max_entries;self.lock=threading.Lock()
     def allow(self,key,*,rate,burst):
+        with self.lock:return self._allow(key,rate,burst)
+    def _allow(self,key,rate,burst):
         now=self.clock()
         if key not in self.entries and len(self.entries)>=self.max_entries:
             # Reclaim only fully replenished idle entries, never erase an active limit.
@@ -25,7 +28,10 @@ def handle(store,method,path,*,headers,body,now,limiter):
         if status==429:h['Retry-After']='60'
         return status,h,c.canonical(data)
     try:
-        if not limiter.allow('ingress',rate=10,burst=20):raise CollectorError('rate_limit',429)
+        source=headers.get('x-trusted-source','local')
+        if len(source)>128:raise CollectorError('invalid_request',400)
+        # Per-source so unauthenticated traffic from one source cannot starve others.
+        if not limiter.allow('ingress:'+source,rate=10,burst=20):raise CollectorError('rate_limit',429)
         if path not in ('/v1/registrations','/v1/events','/v1/installation','/v1/deletion'):return answer(404,{'error':'route'})
         if len(body)>c.MAX_BATCH_BYTES:raise CollectorError('oversized',413)
         if headers.get('transfer-encoding') or headers.get('content-encoding','identity')!='identity':raise CollectorError('invalid_request',400)
@@ -36,8 +42,6 @@ def handle(store,method,path,*,headers,body,now,limiter):
             if body:raise CollectorError('invalid_request',400)
             data=None
         if path=='/v1/registrations' and method=='POST':
-            source=headers.get('x-trusted-source','local')
-            if len(source)>128:raise CollectorError('invalid_request',400)
             if not limiter.allow('registration:global',rate=100/60,burst=100) or not limiter.allow('registration:'+source,rate=5/60,burst=5):raise CollectorError('rate_limit',429)
             if not isinstance(data,dict) or set(data)!={'installation_id','recovery_key'}:raise CollectorError('invalid_request',400)
             return answer(200,store.register(data['installation_id'],data['recovery_key'],now=now))

@@ -205,6 +205,10 @@ def _days(value: int) -> int:
     return value
 
 
+SHARING_STATE_NOTE = ('{done} Sharing state is unreadable, so sharing stays blocked and its queue was not '
+                      'cleared. Remove the remote/preferences.json file in the analytics folder to reset it.')
+
+
 class AnalyticsStore:
     def __init__(self, root: Path):
         try:
@@ -288,13 +292,20 @@ class AnalyticsStore:
                 prefs['enabled'] = enabled
             if retention_days is not None:
                 prefs['retention_days'] = retention_days
+            remote_error = None
             if enabled is False:
-                from pace_remote_store import RemoteStore
+                from pace_remote_store import RemoteStore, RemoteError
                 if (self.root / 'remote' / 'preferences.json').exists():
-                    RemoteStore(self.root)._disable_locked(datetime.now(timezone.utc))
+                    try:
+                        RemoteStore(self.root)._disable_locked(datetime.now(timezone.utc))
+                    except RemoteError as error:
+                        # Unreadable sharing state already blocks all sharing; never let it block the local opt-out.
+                        remote_error = error
             if prefs['enabled']:
                 self._secret()
             self._atomic('preferences.json', json.dumps(prefs).encode())
+            if remote_error is not None:
+                raise AnalyticsError(SHARING_STATE_NOTE.format(done='Local recording is off.')) from None
             return prefs
 
     def _append(self, events: List[dict], now: datetime) -> bool:
@@ -410,13 +421,19 @@ class AnalyticsStore:
     def clear(self, *, now: datetime) -> None:
         utc(now)
         with self._lock():
-            from pace_remote_store import RemoteStore
-            RemoteStore(self.root).clear_pending_locked(now=now)
+            from pace_remote_store import RemoteStore, RemoteError
+            remote_error = None
+            try:
+                RemoteStore(self.root).clear_pending_locked(now=now)
+            except RemoteError as error:
+                remote_error = error
             for path in self.root.iterdir():
                 if (re.fullmatch(r'(?:events-\d{4}-\d{2}-\d{2}\.jsonl|state-[0-9a-f]{64}\.json|capped-\d{4}-\d{2}-\d{2})', path.name)
                         and not path.is_symlink() and path.is_file()):
                     path.unlink()
             self._atomic('session.secret', secrets.token_hex(32).encode())
+            if remote_error is not None:
+                raise AnalyticsError(SHARING_STATE_NOTE.format(done='Local history was cleared.')) from None
 
     def read(self, *, now: datetime, days: int) -> dict:
         now, days = utc(now), _days(days)

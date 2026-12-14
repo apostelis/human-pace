@@ -60,3 +60,12 @@ class CollectorTest(unittest.TestCase):
         self.store.request_delete(self.creds['deletion_token'],now=NOW);thread.join(2)
         self.assertFalse(thread.is_alive());self.assertEqual(self.store.live_events(start=NOW.date(),end=NOW.date()),[])
         self.assertTrue(all(x=='credentials' for x in errors))
+
+class FirstStartTest(unittest.TestCase):
+    def test_failed_first_start_is_retryable(self):
+        import tempfile
+        from unittest.mock import patch
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);db=Path(tmp.name)/'events.sqlite3'
+        with patch.object(CollectorStore,'connect',side_effect=CollectorError('storage')):
+            with self.assertRaises(CollectorError):CollectorStore(db,key=b'k'*32)
+        self.assertTrue(db.exists());CollectorStore(db,key=b'k'*32).register('a'*32,'b'*64,now=NOW)

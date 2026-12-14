@@ -35,5 +35,3 @@ def run_share(args,*,now,store,local_enabled,release,transport=None):
         if result['state'] not in ('uploaded','empty'):return f"Upload {result['state']}. Queued: {result['remaining']}. Check /pace analytics share."
         s=store.status(now=now)
         return f"Accepted: {result['accepted']}; duplicate: {result['duplicate']}; rejected: {result['rejected']}; remaining: {result['remaining']}; evicted: {s['evicted_count']}; expired: {s['expired_count']}."
-    result=delete_all(store,transport,now=now)
-    return f"Sharing off. Deletion completed: {result['completed']}; pending: {result['pending']}; failed: {result['failed']}. Rerun /pace analytics share delete for pending or failed identities. Backups expire within 30 days."

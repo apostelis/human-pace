@@ -57,16 +57,16 @@ class MaintenanceTest(unittest.TestCase):
         late=self.store.register('c'*32,'d'*64,now=NOW)
         self.store.ingest(late['ingestion_token'],[prompt(identity='c'*32)],now=NOW)
         self.store.request_delete(self.creds['deletion_token'],now=NOW)
-        original=maintenance.append_tombstone
+        original=maintenance.append_tombstones
         raced=False
-        def append_and_race(journal,identity,requested,recovery):
+        def append_and_race(journal,entries):
             nonlocal raced
-            original(journal,identity,requested,recovery)
+            original(journal,entries)
             if not raced:
                 raced=True
                 with patch.object(maintenance,'append_tombstone',side_effect=CollectorError('journal_unavailable')):
                     with self.assertRaises(CollectorError):self.store.request_delete(late['deletion_token'],now=NOW)
-        with patch.object(maintenance,'append_tombstone',append_and_race):
+        with patch.object(maintenance,'append_tombstones',append_and_race):
             maintain(self.store,self.journal,now=NOW)
         self.assertEqual(self.store.deletion_status(late['deletion_token'])['status'],'pending')
         with self.store.connect() as db:

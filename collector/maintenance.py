@@ -50,6 +50,9 @@ def _verify(journal):
     return items
 
 def append_tombstone(journal,identity,requested,recovery_digest):
+    append_tombstones(journal,[(identity,requested,recovery_digest)])
+
+def append_tombstones(journal,entries):
     journal=Path(journal)
     try:
         if journal.is_symlink():raise OSError()
@@ -60,10 +63,13 @@ def append_tombstone(journal,identity,requested,recovery_digest):
             fcntl.flock(lock,fcntl.LOCK_EX)
             if journal.exists():items,_=_scan(journal)
             else:items=[]
-            if identity not in {x['identity'] for x in items}:
+            known={x['identity'] for x in items};new=[]
+            for identity,requested,recovery_digest in entries:
+                if identity not in known:known.add(identity);new.append(c.canonical(dict(identity=identity,requested=requested,key_version=1,recovery_digest=recovery_digest))+b'\n')
+            if new:
                 fd=os.open(str(journal),os.O_CREAT|os.O_APPEND|os.O_WRONLY|getattr(os,'O_NOFOLLOW',0),0o600)
                 with os.fdopen(fd,'ab') as f:
-                    f.write(c.canonical(dict(identity=identity,requested=requested,key_version=1,recovery_digest=recovery_digest))+b'\n');f.flush();os.fsync(f.fileno())
+                    f.write(b''.join(new));f.flush();os.fsync(f.fileno())
             elif journal.exists():
                 # A prior fsync/checkpoint failure must be repaired durably on retry.
                 with journal.open('rb') as f:os.fsync(f.fileno())
@@ -74,7 +80,7 @@ def append_tombstone(journal,identity,requested,recovery_digest):
 def maintain(store,journal,*,now):
     # Journal every revoked identity before marking any primary deletion completed.
     with store.connect() as db:revoked=db.execute('SELECT identity,requested,recovery FROM installations WHERE revoked=1').fetchall()
-    for item in revoked:append_tombstone(journal,item['identity'],item['requested'],item['recovery'])
+    if revoked:append_tombstones(journal,[(i['identity'],i['requested'],i['recovery']) for i in revoked])
     cutoff=(now.date()-timedelta(days=89)).isoformat()
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')

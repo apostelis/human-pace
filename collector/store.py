@@ -27,7 +27,7 @@ class CollectorStore:
         self.ready=self.database.with_suffix('.ready')
         for path in (self.database,self.journal,self.ready):
             if path.is_symlink():raise CollectorError('storage')
-        fresh=not self.database.exists()
+        fresh=not self._initialised()
         self.database.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
         fd=os.open(str(self.database),os.O_CREAT|os.O_RDWR|getattr(os,'O_NOFOLLOW',0),0o600);os.close(fd)
         with self.connect() as db:
@@ -42,9 +42,18 @@ CREATE TABLE IF NOT EXISTS metadata(name TEXT PRIMARY KEY,value TEXT);
             if saved and not hmac.compare_digest(saved[0],digest):raise CollectorError('key_configuration')
             db.execute("INSERT OR IGNORE INTO metadata VALUES ('key',?)",(digest,))
         if fresh:
-            fd=os.open(str(self.ready),os.O_CREAT|os.O_EXCL|os.O_WRONLY|getattr(os,'O_NOFOLLOW',0),0o600)
+            # Written only after the schema and key commit, so a failed first start can be retried.
+            fd=os.open(str(self.ready),os.O_CREAT|os.O_TRUNC|os.O_WRONLY|getattr(os,'O_NOFOLLOW',0),0o600)
             with os.fdopen(fd,'w') as f:f.write('ready\n')
         if not self.ready.exists():raise CollectorError('restore_not_ready')
+    def _initialised(self):
+        # A database counts as initialised only once its key metadata committed (the last init step).
+        if not self.database.exists():return False
+        try:
+            db=sqlite3.connect(self.database.resolve().as_uri()+'?mode=ro',uri=True)
+            try:return db.execute("SELECT 1 FROM metadata WHERE name='key'").fetchone() is not None
+            finally:db.close()
+        except sqlite3.Error:return False
     @contextmanager
     def connect(self):
         if self.database.is_symlink():raise CollectorError('storage')

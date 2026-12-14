@@ -181,18 +181,28 @@ def main(stdin=sys.stdin, stdout=sys.stdout, env: Mapping[str, str] = os.environ
                 pass
         text = rules_to_send(event, build_rules(cfg, config_error=error), hook_input.get("session_id"),
                              cfg["driftGuard"])
+        remote_store = None
         if event == 'SessionStart':
             try:
                 import pace_remote_store as remote
                 local_store = analytics.default_store({**os.environ, **env})
-                notice = remote.RemoteStore(local_store.root).invitation(surface='session', now=datetime.now(timezone.utc),
-                    local_enabled=local_store.preferences()['enabled'], release=remote.RELEASE)
-                if notice['visible']:
+                remote_store = remote.RemoteStore(local_store.root)
+                notice = remote_store.invitation(surface='session', now=datetime.now(timezone.utc),
+                    local_enabled=local_store.preferences()['enabled'], release=remote.RELEASE, mark=False)
+                if not notice['visible']:
+                    remote_store = None
+                else:
                     text += "\nHelp improve Human Pace: optional usage sharing excludes prompts, replies and rating notes. Enable in Human Pace settings or /pace analytics share on; uploads are manual."
             except Exception:
                 pass
         if text:
             stdout.write(hook_output(text, event))
+            if remote_store is not None:
+                try:
+                    stdout.flush()
+                    remote_store.mark_session_notice()  # Only after delivery, so a failed write re-shows it.
+                except Exception:
+                    pass
     except Exception:
         pass  # Never block the user's prompt.
     return 0

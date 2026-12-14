@@ -85,13 +85,15 @@ class RemoteStore:
         self._check();self.root.mkdir(mode=0o700,parents=True,exist_ok=True)
         path=self.root/'queue.sqlite3'
         fd=local._open(path,os.O_CREAT|os.O_RDWR);os.close(fd)
-        db=sqlite3.connect(str(path),timeout=0)
+        try: db=sqlite3.connect(str(path),timeout=0)
+        except sqlite3.Error: raise RemoteError('Sharing queue is unavailable or busy; try again.') from None
         try:
             db.executescript('''CREATE TABLE IF NOT EXISTS events (ordinal INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT UNIQUE, identity TEXT, day TEXT, body BLOB, claim TEXT, lease TEXT);
 CREATE TABLE IF NOT EXISTS sessions (session TEXT PRIMARY KEY, sequence INTEGER, settings TEXT, observed TEXT, salt TEXT);
 CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER);
 ''')
             with db: yield db
+        except sqlite3.Error: raise RemoteError('Sharing queue is unavailable or busy; try again.') from None
         finally: db.close()
     def _count(self,db,name,n=1):
         db.execute('INSERT INTO counters VALUES (?,?) ON CONFLICT(name) DO UPDATE SET value=value+excluded.value',(name,n))
@@ -243,15 +245,19 @@ CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER);
         return dict(enabled=p['enabled'],suspended=p['suspended'] or (p['enabled'] and p['recipient']!=RELEASE),queued_count=count,oldest_day=oldest,
                     evicted_count=counters.get('evicted',0),expired_count=counters.get('expired',0),unassigned_count=counters.get('unassigned',0),
                     last_result=p['last_result'],retry_at=p['retry_at'],prior_identities=len(p['ledger']),choice=p['choice'])
-    def invitation(self,*,surface,now,local_enabled,release):
+    def invitation(self,*,surface,now,local_enabled,release,mark=True):
         if surface not in ('session','settings'):raise RemoteError('Invalid invitation surface.')
         if not local_enabled or not valid_release(release):return {'visible':False,'choice':'unset','disclosure':''}
         with self.local._lock():
             p=self._prefs();visible=p['choice']=='unset' and not p['enabled']
             if surface=='session':
                 visible=visible and not p['session_notice']
-                if visible:p['session_notice']=True;self._save(p)
+                if visible and mark:p['session_notice']=True;self._save(p)
             return dict(visible=visible,choice=p['choice'],disclosure=disclosure(release))
+    def mark_session_notice(self):
+        with self.local._lock():
+            p=self._prefs()
+            if not p['session_notice']:p['session_notice']=True;self._save(p)
     def choose_invitation(self,choice,*,now,local_enabled,release):
         if choice=='enable':return self.enable(now=now,local_enabled=local_enabled,release=release)
         if choice not in ('later','never'):raise RemoteError('Invalid sharing action.')

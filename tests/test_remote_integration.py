@@ -117,3 +117,26 @@ class IntegrationTest(unittest.TestCase):
         thread.start();self.assertTrue(started.wait(2));self.remote.disable(now=NOW);release.set();thread.join(2)
         self.assertFalse(thread.is_alive());self.assertNotIn('/v1/events',calls)
         self.assertFalse(self.remote.status(now=NOW)['enabled']);self.assertEqual(self.remote.status(now=NOW)['queued_count'],0)
+
+class ReviewFixTest(IntegrationTest):
+    def corrupt(self):
+        self.enable();(self.root/'remote'/'preferences.json').write_text('not json')
+    def test_local_off_completes_when_sharing_state_corrupt(self):
+        self.corrupt()
+        with self.assertRaises(analytics.AnalyticsError):self.local.configure(enabled=False)
+        self.assertFalse(self.local.preferences()['enabled'])
+    def test_clear_completes_when_sharing_state_corrupt(self):
+        self.record_prompt();self.corrupt()
+        with self.assertRaises(analytics.AnalyticsError):self.local.clear(now=NOW)
+        self.assertEqual(self.local.read(now=NOW,days=30)['events'],[])
+    def test_session_notice_marked_only_after_delivery(self):
+        n=self.remote.invitation(surface='session',now=NOW,local_enabled=True,release=RELEASE,mark=False)
+        self.assertTrue(n['visible'])
+        self.assertTrue(self.remote.invitation(surface='session',now=NOW,local_enabled=True,release=RELEASE,mark=False)['visible'])
+        self.remote.mark_session_notice()
+        self.assertFalse(self.remote.invitation(surface='session',now=NOW,local_enabled=True,release=RELEASE)['visible'])
+    def test_sqlite_error_becomes_remote_error(self):
+        self.enable()
+        with patch.object(r.sqlite3,'connect',side_effect=r.sqlite3.OperationalError('locked')):
+            with self.assertRaises(r.RemoteError):
+                with self.remote._db():pass

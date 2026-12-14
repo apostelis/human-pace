@@ -48,3 +48,25 @@ class ServiceTest(unittest.TestCase):
         conn.request('POST','/v1/registrations',body,{'Content-Type':'application/json'})
         response=conn.getresponse();self.assertEqual(response.status,200);data=json.loads(response.read());conn.close()
         self.assertEqual(data['installation_id'],'c'*32)
+
+class SourceLimitTest(ServiceTest):
+    def test_ingress_is_per_source(self):
+        h={'X-Trusted-Source':'noisy'}
+        codes=[self.request('GET','/nope',headers=h)[0] for _ in range(25)]
+        self.assertIn(429,codes)
+        self.assertEqual(self.request('GET','/nope',headers={'X-Trusted-Source':'quiet'})[0],404)
+    def post_register(self,port,i,headers):
+        conn=http.client.HTTPConnection('127.0.0.1',port,timeout=2)
+        conn.request('POST','/v1/registrations',json.dumps({'installation_id':('%032x'%(i+100)),'recovery_key':'d'*64}),dict({'Content-Type':'application/json'},**headers))
+        status=conn.getresponse().status;conn.close();return status
+    def serve(self,**kw):
+        server=create_server(self.store,port=0,**kw);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        self.addCleanup(lambda:(server.shutdown(),server.server_close(),thread.join()));return server.server_port
+    def test_proxy_header_ignored_unless_trusted(self):
+        port=self.serve()
+        codes=[self.post_register(port,i,{'X-Forwarded-For':'9.9.9.%d'%i,'X-Trusted-Source':'x%d'%i}) for i in range(7)]
+        self.assertEqual(codes[-1],429)
+    def test_trusted_proxy_separates_clients(self):
+        port=self.serve(trusted_proxies=['127.0.0.1'])
+        codes=[self.post_register(port,i,{'X-Forwarded-For':'9.9.9.%d'%i}) for i in range(7)]
+        self.assertEqual(set(codes),{200})

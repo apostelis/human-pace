@@ -65,9 +65,11 @@ python3 -m collector.report --database /srv/human-pace/events.sqlite3 --start 20
 
 The public TLS proxy must verify its certificate deployment and enforce body,
 header, connection, time and concurrency limits; overwrite or remove forwarded
-source headers. The app ignores client-supplied source addresses. Per-source
-registration protection is therefore primarily the proxy's responsibility.
-The app enforces global ingress/registration, token ingestion limits, 10,000 new
+source headers. The app ignores client-supplied source addresses unless the
+peer is listed with `--trusted-proxy`; then the last `X-Forwarded-For` entry
+(appended by that proxy) identifies the client for per-source limits. Without it
+all clients behind one proxy share a single source bucket.
+The app enforces per-source ingress, global and per-source registration, token ingestion limits, 10,000 new
 accepted events/day/identity, 100,000 installation identities, and 1 GiB primary
 payload storage. Duplicate receipts do not consume the daily new-event budget.
 Provision capacity alerts before reaching these limits. Registration is public;
