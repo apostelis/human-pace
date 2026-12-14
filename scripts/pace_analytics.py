@@ -74,7 +74,7 @@ def config_identity(cfg: dict) -> dict:
 
 def plugin_version() -> str:
     try:
-        value = json.loads((Path(__file__).resolve().parent.parent / 'plugin.json').read_text())['version']
+        value = json.loads((Path(__file__).resolve().parent.parent / '.claude-plugin' / 'plugin.json').read_text())['version']
         if isinstance(value, str) and re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:[-+.][\w.-]+)?', value):
             return value
     except (OSError, ValueError, KeyError, TypeError):
