@@ -1,3 +1,4 @@
+import importlib.util
 import io
 import json
 import os
@@ -10,6 +11,10 @@ import pace_remote_store as r
 import pace
 import inject
 import preview
+def _has_collector():
+    try:return importlib.util.find_spec('collector.store') is not None
+    except ImportError:return False
+
 class IntegrationTest(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
@@ -79,6 +84,7 @@ class IntegrationTest(unittest.TestCase):
         self.assertNotIn('Enable sharing',preview.render(pc.defaults()))
         page=preview.render(pc.defaults(),settings=True)
         self.assertIn('Enable sharing',page);self.assertIn('role="status"',page)
+    @unittest.skipUnless(_has_collector(),'needs the private human-pace-collector repo on PYTHONPATH')
     def test_complete_collector_lifecycle_response_loss_and_delete_all_epochs(self):
         from collector.store import CollectorStore
         from collector.service import handle,Limiter

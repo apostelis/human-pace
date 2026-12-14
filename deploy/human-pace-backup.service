@@ -1,9 +1,0 @@
-[Unit]
-Description=Human Pace collector SQLite backup
-
-[Service]
-Type=oneshot
-User=pace
-Group=pace
-ExecStart=/opt/human-pace/deploy/backup.sh
-OnFailure=human-pace-alert@%n.service
