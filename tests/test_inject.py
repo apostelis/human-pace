@@ -322,9 +322,9 @@ class HooksJsonTest(unittest.TestCase):
         hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
         for event in ("SessionStart", "UserPromptSubmit"):
             with self.subTest(event=event):
-                command = hooks["hooks"][event][0]["hooks"][0]["command"]
-                self.assertIn("${CLAUDE_PLUGIN_ROOT}/scripts/inject.py", command)
-                self.assertTrue(command.endswith("|| true"))
+                hook = hooks["hooks"][event][0]["hooks"][0]
+                self.assertEqual(hook["command"], "python3")
+                self.assertEqual(hook["args"], ["${CLAUDE_PLUGIN_ROOT}/scripts/inject.py"])
 
 
 from analytics_test_support import isolated_analytics
