@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.10.2 — 2026-12-14
+
+- Meet marketplace validation: run the hook via command and args, add a plugin icon, and drop the ignored root manifests.
 - Add local analytics enabled by default for command invocations, configured prompt usage,
   sessions, settings saves/changes, and numeric ratings.
 - Disclose local recording in installation guidance, command help/status, reports,
