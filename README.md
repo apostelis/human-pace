@@ -174,8 +174,8 @@ it does not delete server data. Formatting and settings actions never make remot
 analytics requests. Usage covers instrumented Claude flows; portable skill usage
 is unavailable.
 
-This checkout has no collection destination configured. Opt-in and invitations
-activate only after release configuration is completed. See the
+Usage statistics go to https://collector.humanpace.win, operated by Apostolos
+Palogos (apostolos.palogos@gmail.com), only after you opt in and upload manually. See the
 [operator runbook](docs/analytics/remote-operations.md) for deployment requirements,
 retention and verification.
 

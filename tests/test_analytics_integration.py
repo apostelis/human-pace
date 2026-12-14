@@ -250,8 +250,11 @@ class IntegrationTest(unittest.TestCase):
         self.assertEqual(saves[0]['settings']['length'], 350)
 
     def test_invalid_analytics_path_cannot_suppress_formatting(self):
-        baseline = self.send('SessionStart')
-        broken = self.send('SessionStart', extra={'HUMAN_PACE_ANALYTICS_DIR': '~human_pace_nonexistent_87654/analytics'})
+        import pace_remote_store
+        # Compare formatting only; the sharing invitation depends on local analytics being usable.
+        with patch.object(pace_remote_store, 'RELEASE', {'endpoint': '', 'operator': '', 'contact': '', 'notice_version': 1}):
+            baseline = self.send('SessionStart')
+            broken = self.send('SessionStart', extra={'HUMAN_PACE_ANALYTICS_DIR': '~human_pace_nonexistent_87654/analytics'})
         self.assertTrue(baseline)
         self.assertEqual(broken, baseline)
 

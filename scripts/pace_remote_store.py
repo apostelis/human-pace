@@ -18,7 +18,7 @@ MAX_QUEUE_EVENTS = 10000
 MAX_IDENTITIES = 100
 MAX_SESSIONS = 10000
 # Configure these in a reviewed collecting release, never from repository settings or env.
-RELEASE = {'endpoint':'', 'operator':'', 'contact':'', 'notice_version':1}
+RELEASE = {'endpoint':'https://collector.humanpace.win', 'operator':'Apostolos Palogos', 'contact':'apostolos.palogos@gmail.com', 'notice_version':1}
 class RemoteError(local.AnalyticsError): pass
 
 def valid_release(release):
