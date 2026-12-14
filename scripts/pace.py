@@ -31,7 +31,7 @@ USAGE = """Usage:
   /pace analytics on|off        enable or stop local recording (default: on)
   /pace analytics retention <days>  retain 1-365 days (default 90)
   /pace analytics export        print retained, validated events as JSONL
-  /pace analytics share [on|off|preview|upload|delete]  optional manual gathering
+  /pace analytics share [on|off|later|never|preview|upload|delete]  optional manual gathering
   /pace analytics clear         delete analytics history; preserve ratings and preferences
 Local usage recording is on by default; remote sharing is separately opt-in with manual uploads. Disable local recording with /pace analytics off.
 Notes cannot contain double quotes, backticks or $."""

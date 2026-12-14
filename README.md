@@ -161,6 +161,7 @@ are excluded. The settings page shows recipient, retention and deletion details.
 |---|---|
 | `/pace analytics share` | State, recipient, queued/evicted/expired counts and last upload result |
 | `/pace analytics share on` / `off` | Enable future queuing / stop sharing and purge pending events |
+| `/pace analytics share later` / `never` | Answer the invitation: not now / don't ask again. Sharing stays off |
 | `/pace analytics share preview` | Inspect exactly the next pending upload batch |
 | `/pace analytics share upload` | Manually upload one bounded batch; report receipts and remaining events |
 | `/pace analytics share delete` | Revoke and request deletion for all saved sharing identities; rerun to check completion |

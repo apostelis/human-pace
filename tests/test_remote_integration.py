@@ -47,9 +47,20 @@ class IntegrationTest(unittest.TestCase):
         def run(env=None):
             output=io.StringIO();inject.main(io.StringIO(json.dumps(hook)),output,env=env or {'HUMAN_PACE':'1'})
             return output.getvalue()
-        self.assertIn('Help improve Human Pace',run())
-        self.assertNotIn('Help improve Human Pace',run())
-        self.assertNotIn('Help improve Human Pace',run({'HUMAN_PACE':'0'}))
+        self.assertIn('Human Pace sharing invitation',run())
+        self.assertNotIn('Human Pace sharing invitation',run())
+        self.assertNotIn('Human Pace sharing invitation',run({'HUMAN_PACE':'0'}))
+    def test_session_invitation_asks_user_and_choices_record_without_sending(self):
+        hook={'hook_event_name':'SessionStart','session_id':'ask-session'}
+        output=io.StringIO();inject.main(io.StringIO(json.dumps(hook)),output,env={'HUMAN_PACE':'1'})
+        text=output.getvalue()
+        for phrase in ('ask the user','Enable sharing','Not now',"Don't ask again",'share later','share never'):self.assertIn(phrase,text)
+        pace.run(['analytics','share','never'],now=NOW)
+        status=self.remote.status(now=NOW)
+        self.assertFalse(status['enabled']);self.assertEqual(status['queued_count'],0)
+        self.assertEqual(self.remote._prefs()['choice'],'never')
+        pace.run(['analytics','share','later'],now=NOW)
+        self.assertFalse(self.remote.status(now=NOW)['enabled'])
     def test_settings_consent_route_and_foreign_request_rejection(self):
         import http.client
         import threading

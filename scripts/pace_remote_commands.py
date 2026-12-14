@@ -3,13 +3,16 @@ import pace_remote_store as remote
 from pace_remote_store import RemoteError, disclosure
 from pace_remote_transport import HttpsTransport, upload, delete_all
 
-HELP='Usage: /pace analytics share [on|off|preview|upload|delete]'
+HELP='Usage: /pace analytics share [on|off|later|never|preview|upload|delete]'
 def run_share(args,*,now,store,local_enabled,release,transport=None):
-    if len(args)>1 or (args and args[0] not in ('on','off','preview','upload','delete')):return HELP
+    if len(args)>1 or (args and args[0] not in ('on','off','later','never','preview','upload','delete')):return HELP
     command=args[0] if args else 'status'
     if command=='on':
         store.enable(now=now,local_enabled=local_enabled,release=release)
         return disclosure(release)+'\nSharing enabled. Future events are queued; upload manually.'
+    if command in ('later','never'):
+        store.choose_invitation(command,now=now,local_enabled=local_enabled,release=release)
+        return 'Sharing stays off; nothing is sent. '+('You will not be asked again.' if command=='never' else 'Change this any time with /pace analytics share on.')
     if command=='off':
         store.disable(now=now)
         return 'Sharing off. Pending events discarded. Previously uploaded data remains; use /pace analytics share delete.'

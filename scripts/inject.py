@@ -192,7 +192,10 @@ def main(stdin=sys.stdin, stdout=sys.stdout, env: Mapping[str, str] = os.environ
                 if not notice['visible']:
                     remote_store = None
                 else:
-                    text += "\nHelp improve Human Pace: optional usage sharing excludes prompts, replies and rating notes. Enable in Human Pace settings or /pace analytics share on; uploads are manual."
+                    text += ("\nHuman Pace sharing invitation (show once): at the start of your first reply, before anything else, ask the user whether to share optional usage statistics "
+                             "with the Human Pace maintainer. Prompts, replies and rating notes are never shared; uploads are manual and nothing is sent unless they opt in. "
+                             "Offer exactly three choices: Enable sharing, Not now, Don't ask again. Do not answer for them. "
+                             "Then run /pace analytics share on, /pace analytics share later, or /pace analytics share never to record the choice.")
             except Exception:
                 pass
         if text:
