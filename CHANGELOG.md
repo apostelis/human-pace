@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add remote sharing controls and a one-time opt-in invitation with persistent dismissal.
+  Sharing defaults off and requires a configured collecting release and manual uploads.
+- Keep newest queued events by evicting oldest entries when byte/count caps are reached.
+- Add a strict sanitized event contract and isolated verification fixtures. The collector
+  server lives in a separate private repository and is not shipped with the plugin.
+
 ## 0.10.2 — 2026-12-14
 
 - Meet marketplace validation: run the hook via command and args, add a plugin icon, and drop the ignored root manifests.
