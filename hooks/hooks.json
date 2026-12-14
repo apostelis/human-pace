@@ -5,8 +5,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/inject.py\" 2>/dev/null || true",
-            "timeout": 5
+            "command": "python3",
+            "timeout": 5,
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/inject.py"
+            ]
           }
         ]
       }
@@ -16,8 +19,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/inject.py\" 2>/dev/null || true",
-            "timeout": 5
+            "command": "python3",
+            "timeout": 5,
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/inject.py"
+            ]
           }
         ]
       }

@@ -8,6 +8,9 @@
 - Add a strict sanitized event contract, durable collector, deletion/restore lifecycle,
   private aggregate reports, and isolated verification fixtures.
 
+## 0.10.2 — 2026-12-14
+
+- Meet marketplace validation: run the hook via command and args, add a plugin icon, and drop the ignored root manifests.
 - Add local analytics enabled by default for command invocations, configured prompt usage,
   sessions, settings saves/changes, and numeric ratings.
 - Disclose local recording in installation guidance, command help/status, reports,
@@ -16,6 +19,11 @@
   disable, and clear controls. Recording sends no data over the network.
 - Keep inactive bionic settings together and report drift guard separately;
   distinguish observed changes from saves and disclose integration coverage.
+
+## 0.10.1 — 2026-10-13
+
+- Honor read-aloud requests with plain text and intact words, overriding visual formatting until the user asks to resume it.
+- Document how to request a fresh plain-text reply before using speech playback.
 
 ## 0.10.0 — 2026-10-07
 
