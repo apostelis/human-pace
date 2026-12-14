@@ -1,0 +1,26 @@
+[Unit]
+Description=Human Pace collector
+After=network.target
+
+[Service]
+User=pace
+Group=pace
+WorkingDirectory=/opt/human-pace
+ExecStart=/usr/bin/python3 -m collector.server \
+  --database /srv/human-pace/events.sqlite3 \
+  --journal /srv/human-pace-deletions/journal.jsonl \
+  --key-file /srv/human-pace-secrets/collector.key \
+  --port 8080 --trusted-proxy 127.0.0.1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/human-pace /srv/human-pace-deletions
+ReadOnlyPaths=/srv/human-pace-secrets /opt/human-pace
+# Do not log payloads or credentials; the app already discards its own logs.
+StandardOutput=null
+
+[Install]
+WantedBy=multi-user.target

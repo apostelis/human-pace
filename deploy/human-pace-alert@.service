@@ -1,0 +1,7 @@
+[Unit]
+Description=Alert: %i failed
+
+[Service]
+Type=oneshot
+# Placeholder: replace with mail/webhook. Maintenance must succeed within 24h to meet the deletion deadline.
+ExecStart=/usr/bin/logger -p user.crit "human-pace unit %i failed"
