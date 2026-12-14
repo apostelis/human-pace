@@ -1,9 +1,9 @@
 # Remote analytics operations
 
-The client implementation is available for synthetic validation. Collection is not
-configured: `scripts/pace_remote_store.py:RELEASE` contains no endpoint, operator,
-or contact. Sharing remains off, opt-in refuses to proceed, and automatic
-invitations are hidden until a reviewed collecting release sets those values.
+This collecting release sets `scripts/pace_remote_store.py:RELEASE` to the endpoint
+`https://collector.humanpace.win`, operator Apostolos Palogos and the support contact in that file.
+Sharing remains off by default and nothing is sent unless a user opts in and uploads manually.
+Do not release this until the collector passes the staging checks in its operator runbook.
 
 ## Client controls
 

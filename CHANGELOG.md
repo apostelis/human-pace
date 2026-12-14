@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Configure the collecting release destination (collector.humanpace.win), operator and support contact.
+  Sharing stays off until a user opts in; uploads remain manual.
 - Add remote sharing controls and a one-time opt-in invitation with persistent dismissal.
   Sharing defaults off and requires a configured collecting release and manual uploads.
 - Keep newest queued events by evicting oldest entries when byte/count caps are reached.
